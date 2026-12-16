@@ -20,6 +20,11 @@ export const trackSlice = createSlice({
       // Sets the track to play and marks it as playing
       state.currentTrack = { ...action.payload, isPlay: true };
     },
+    setPlaying: (state, action: PayloadAction<boolean>) => {
+      if (state.currentTrack) {
+        state.currentTrack.isPlay = action.payload;
+      }
+    },
     togglePlayPause: (state) => {
       // Toggles play/pause state if there is a current track
       if (state.currentTrack) {
@@ -27,11 +32,10 @@ export const trackSlice = createSlice({
       }
     },
     removeTrack: (state) => {
-      // Sets the track to play and marks it as playing
       state.currentTrack = null;
     },
   },
 });
 
-export const { setTrack, togglePlayPause, removeTrack } = trackSlice.actions;
+export const { setTrack, setPlaying, togglePlayPause, removeTrack } = trackSlice.actions;
 export default trackSlice.reducer;

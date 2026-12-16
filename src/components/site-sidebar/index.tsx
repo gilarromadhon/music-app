@@ -16,7 +16,6 @@ import { useTheme } from "next-themes";
 import { IoSunnyOutline } from "react-icons/io5";
 import { BsFillMoonStarsFill } from "react-icons/bs";
 import { Song } from "@/lib/types/song";
-import { togglePlayPause as togglePlay } from "@/store/listSong/recommendSlice";
 import { setTrack } from "@/store/trackSlice";
 
 export default function Sidebar() {
@@ -42,7 +41,6 @@ export default function Sidebar() {
   };
 
   const handlePlay = (track: Song) => {
-    dispatch(togglePlay(track.id));
     dispatch(setTrack(track));
   };
 

@@ -1,8 +1,8 @@
 "use client"
 import { Song } from '@/lib/types/song';
 import { RootState } from '@/store/store';
-import { setHardcodedTracks, togglePlayPause as togglePlay } from "@/store/listSong/recommendSlice";
-import { setTrack, togglePlayPause as togglePlayPauseMusic } from "@/store/trackSlice";
+import { setHardcodedTracks } from "@/store/listSong/recommendSlice";
+import { setPlaying, setTrack } from "@/store/trackSlice";
 import { Flex } from '@radix-ui/themes';
 import Image from 'next/image';
 import React, { useEffect, useRef } from 'react'
@@ -14,19 +14,24 @@ import { useDispatch, useSelector } from 'react-redux';
 export default function RecommendedSection() {
   const dispatch = useDispatch();
   const recommendList = useSelector((state: RootState) => state.song.songs);
+  const currentTrack = useSelector((state: RootState) => state.track.currentTrack);
 
   useEffect(() => {
     dispatch(setHardcodedTracks());
   }, [dispatch]);
 
+  const isPlaying = (track: Song) => currentTrack?.id === track.id && !!currentTrack.isPlay;
+
   const handlePlay = (track: Song) => {
-    dispatch(togglePlay(track.id));
-    dispatch(setTrack(track));
+    if (currentTrack?.id === track.id) {
+      dispatch(setPlaying(true));
+    } else {
+      dispatch(setTrack(track));
+    }
   };
 
-  const handlePause = (track: Song) => {
-    dispatch(togglePlayPauseMusic());
-    dispatch(togglePlay(track.id));
+  const handlePause = () => {
+    dispatch(setPlaying(false));
   };
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -64,7 +69,7 @@ export default function RecommendedSection() {
                 <h1 className="font-bold text-sm truncate text-black dark:text-white running-text">{item.title}</h1>
                 <h4 className="font-medium text-zinc-400 text-xs text-ellipsis">{item.artist}</h4>
               </div>
-              <div className="w-2/12 text-black dark:text-white">{item.isPlay ? <FaPauseCircle size={24} className="cursor-pointer" onClick={() => handlePause(item)} /> : <FaCirclePlay size={24} className="cursor-pointer" onClick={() => handlePlay(item)} />}</div>
+              <div className="w-2/12 text-black dark:text-white">{isPlaying(item) ? <FaPauseCircle size={24} className="cursor-pointer" onClick={handlePause} /> : <FaCirclePlay size={24} className="cursor-pointer" onClick={() => handlePlay(item)} />}</div>
             </div>
           </div>
         ))}

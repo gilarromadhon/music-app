@@ -1,17 +1,22 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
-import { persistReducer, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from "redux-persist";
-import storage from "redux-persist/lib/storage"; 
+import { createTransform, persistReducer, PersistConfig, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from "redux-persist";
+import storage from "redux-persist/lib/storage";
 import counterReducer from "./counterSlice";
 import cartSlice from "./cartSlice";
 import loadingSlice from "./loadingSlice";
-import trackSlice from "./trackSlice";
+import trackSlice, { TrackState } from "./trackSlice";
 import likedSlice from "./likedSlice";
 import recommendSlice from "./listSong/recommendSlice";
 
-const persistConfig = {
-  key: "root",
-  storage
-};
+// Browsers block autoplay after a reload, so a restored track always starts paused.
+const pauseRestoredTrack = createTransform<TrackState, TrackState>(
+  (inbound) => inbound,
+  (outbound) => ({
+    ...outbound,
+    currentTrack: outbound.currentTrack ? { ...outbound.currentTrack, isPlay: false } : null,
+  }),
+  { whitelist: ["track"] }
+);
 
 const rootReducer = combineReducers({
   counter: counterReducer,
@@ -22,6 +27,13 @@ const rootReducer = combineReducers({
   song: recommendSlice
   // other slices
 });
+
+const persistConfig: PersistConfig<ReturnType<typeof rootReducer>> = {
+  key: "root",
+  storage,
+  whitelist: ["liked", "track"],
+  transforms: [pauseRestoredTrack],
+};
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 

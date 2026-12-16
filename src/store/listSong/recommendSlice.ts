@@ -41,56 +41,37 @@ const songSlice = createSlice({
           image: Apt,
           title: "APT",
           artist: "Bruno Mars",
-          isPlay: false,
-          music: "audio/apt.mp3",
+          music: "/audio/apt.mp3",
         },
         {
           id: 12,
           image: Think,
           title: "I Think They Call This Love",
           artist: "Elliot James Reay",
-          isPlay: false,
-          music: "audio/think.mp3",
+          music: "/audio/think.mp3",
         },
         {
           id: 13,
           image: YangTerdalam,
           title: "Yang Terdalam",
           artist: "NOAH",
-          isPlay: false,
-          music: "audio/yangterdalam.mp3",
+          music: "/audio/yangterdalam.mp3",
         },
         {
           id: 14,
           image: Untungnya,
           title: "Untungnya, hidup harus tetap berjalan",
           artist: "Bernadya",
-          isPlay: false,
-          music: "audio/untungnya.mp3",
+          music: "/audio/untungnya.mp3",
         },
         {
           id: 15,
           image: Walking,
           title: "Walking Up Together With You",
           artist: "Ardhito Pramono",
-          isPlay: false,
-          music: "audio/walking.mp3",
+          music: "/audio/walking.mp3",
         },
       ];
-    },
-    togglePlayPause: (state, action: PayloadAction<number>) => {
-      const song = state.songs.find((song) => song.id === action.payload);
-      if (song) {
-        song.isPlay = !song.isPlay;
-      } 
-      state.songs.forEach((s) => {
-        if (s.id !== action.payload) {
-            s.isPlay = false;
-        }
-      });
-    },
-    stopAllSongs: (state) => {
-      state.songs.forEach((song) => (song.isPlay = false));
     },
   },
   extraReducers: (builder) => {
@@ -109,6 +90,6 @@ const songSlice = createSlice({
   },
 });
 
-export const { setHardcodedTracks, togglePlayPause, stopAllSongs } = songSlice.actions;
+export const { setHardcodedTracks } = songSlice.actions;
 
 export default songSlice.reducer;
