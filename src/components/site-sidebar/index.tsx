@@ -15,16 +15,16 @@ import { Flex, Tooltip } from "@radix-ui/themes";
 import { useTheme } from "next-themes";
 import { IoSunnyOutline } from "react-icons/io5";
 import { BsFillMoonStarsFill } from "react-icons/bs";
-import { Song } from "@/lib/types/song";
-import { togglePlayPause as togglePlay } from "@/store/listSong/recommendSlice";
-import { setTrack } from "@/store/trackSlice";
+import { playFromList } from "@/store/trackSlice";
+
+const GROUP_SIZE = 3;
 
 export default function Sidebar() {
   const dispatch = useDispatch();
   const likedTrack = useSelector((state: RootState) => state.liked.list);
   const { theme, setTheme } = useTheme();
 
-  const itemGroups = splitArray(likedTrack, 3);
+  const itemGroups = splitArray(likedTrack, GROUP_SIZE);
 
   const sliderRef = useRef<Slider>(null);
   const next = () => {
@@ -41,9 +41,9 @@ export default function Sidebar() {
     slidesToScroll: 1,
   };
 
-  const handlePlay = (track: Song) => {
-    dispatch(togglePlay(track.id));
-    dispatch(setTrack(track));
+  // Plays the liked song at `index` with the whole Liked list as the queue.
+  const handlePlay = (index: number) => {
+    dispatch(playFromList({ list: likedTrack, index }));
   };
 
   return (
@@ -79,13 +79,13 @@ export default function Sidebar() {
           ) : (
             <div className="scroll-container flex overflow-x-auto overflow-y-hidden">
               <Slider className="w-full" ref={sliderRef} {...settings}>
-                {itemGroups.map((group, index) => (
-                  <div key={index} className="min-w-full h-56">
+                {itemGroups.map((group, groupIndex) => (
+                  <div key={groupIndex} className="min-w-full h-56">
                     {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     {group.map((item: any, index: number) => (
                       <div
                         key={index}
-                        onClick={() => handlePlay(item)}
+                        onClick={() => handlePlay(groupIndex * GROUP_SIZE + index)}
                         className={`flex flex-row flex-wrap items-center gap-4 px-4 py-2 cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-900 ${index === likedTrack.length - 1 ? "" : "border-b-2 border-zinc-100 dark:border-zinc-900"}`}
                       >
                         <Image src={item.image} alt="album" className="rounded-md" width={48} height={48} />

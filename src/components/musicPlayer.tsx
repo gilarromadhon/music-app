@@ -3,30 +3,36 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { IoMdHeart, IoMdHeartEmpty } from "react-icons/io";
-import { IoCloseCircle, IoRepeat, IoShuffle } from "react-icons/io5";
+import { IoCloseCircle } from "react-icons/io5";
+import { TbArrowsShuffle, TbRepeat, TbRepeatOnce } from "react-icons/tb";
 import { RxTrackNext, RxTrackPrevious } from "react-icons/rx";
 import { FaPauseCircle, FaPlayCircle } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store/store";
-import { removeTrack, togglePlayPause as togglePlayPauseRedux } from "../store/trackSlice";
+import { cycleRepeat, nextTrack, previousTrack, removeTrack, toggleShuffle, togglePlayPause, trackEnded } from "../store/trackSlice";
 import { likedSong, unlikedSong } from "../store/likedSlice";
 import { useGlobalAudioPlayer } from "react-use-audio-player";
 import { formatDuration } from "../lib/utils/misc";
 import { Slider, Tooltip } from "@radix-ui/themes";
 import { Song } from "../lib/types/song";
-import { togglePlayPause as togglePlay } from "../store/listSong/recommendSlice";
 
+const FALLBACK_AUDIO = "/audio/bernadya.mp3";
 
 export default function MusicPlayer() {
   const dispatch = useDispatch();
-  const currentTrack = useSelector((state: RootState) => state.track.currentTrack);
+  const { currentTrack, playId, position: queuePosition, order, shuffle, repeat } = useSelector((state: RootState) => state.track);
 
   const likedTrack = useSelector((state: RootState) => state.liked.list);
 
-
-  const { togglePlayPause, play, stop, duration, seek, playing, getPosition, load } = useGlobalAudioPlayer();
+  // Redux (currentTrack.isPlay) is the single source of truth; the audio element only follows it.
+  const { play, pause, stop, loop, duration, seek, playing, isReady, getPosition, load } = useGlobalAudioPlayer();
   const [position, setPosition] = useState<number>(0);
-  const frameRef = useRef<number>();
+  // Last play/pause state sent to the audio, so play() is never called twice (it would overlap the sound).
+  const appliedRef = useRef<boolean | null>(null);
+
+  const trackId = currentTrack?.id;
+  const src = currentTrack?.music || FALLBACK_AUDIO;
+  const wantPlay = !!currentTrack?.isPlay;
 
   const handleLike = (track: Song) => {
     dispatch(likedSong(track));
@@ -36,53 +42,76 @@ export default function MusicPlayer() {
     dispatch(unlikedSong(track.id));
   };
 
-  const handleTogglePlay = (track: Song) => {
-    dispatch(togglePlay(track.id));
-    togglePlayPause();
-    dispatch(togglePlayPauseRedux());
+  const handleTogglePlay = () => {
+    dispatch(togglePlayPause());
   };
 
   const handleRemoveTrack = () => {
     dispatch(removeTrack());
   };
 
-  useEffect(() => {
-    if (currentTrack?.title) {
-      load(currentTrack.music || "audio/bernadya.mp3", {
-        autoplay: true,
-        format: "mp3",
-      });
-    }
-  }, [load, currentTrack?.music, currentTrack?.title]);
+  const canGoBack = queuePosition > 0 || repeat === "all";
+  const canGoForward = order.length > 0;
 
+  // Like most players: after 3 seconds, or on the first track, Previous restarts the current track.
+  const handlePrevious = () => {
+    if (!currentTrack) return;
+    if (getPosition() > 3 || !canGoBack) {
+      seek(0);
+      setPosition(0);
+    } else {
+      dispatch(previousTrack());
+    }
+  };
+
+  const handleNext = () => {
+    dispatch(nextTrack());
+  };
+
+  // Load the audio whenever a track starts from the beginning (playId changes), not on play/pause.
   useEffect(() => {
-    if (currentTrack?.isPlay) {
+    appliedRef.current = null;
+    setPosition(0);
+    if (trackId === undefined) {
+      stop();
+      return;
+    }
+    load(src, {
+      format: "mp3",
+      onend: () => {
+        dispatch(trackEnded());
+      },
+    });
+  }, [playId, trackId, src, load, stop, dispatch]);
+
+  // Repeat one loops the audio itself, so the track never ends.
+  useEffect(() => {
+    loop(repeat === "one");
+  }, [repeat, playId, loop]);
+
+  // Sync the audio with the Redux play state. pause() keeps the position, unlike stop().
+  useEffect(() => {
+    if (trackId === undefined || !isReady) return;
+    if (appliedRef.current === wantPlay) return;
+    appliedRef.current = wantPlay;
+    if (wantPlay) {
       play();
     } else {
-      stop();
+      pause();
     }
-  }, [currentTrack?.isPlay, play, stop]);
+  }, [trackId, wantPlay, isReady, play, pause]);
 
+  // Update the progress bar on each frame, only while audio is playing.
   useEffect(() => {
-    if (getPosition) {
-        setPosition(getPosition());
-    }
-  }, [getPosition]);
+    setPosition(getPosition());
+    if (!playing) return;
 
-  useEffect(() => {
-    const animate = () => {
+    let frame = requestAnimationFrame(function tick() {
       setPosition(getPosition());
-      frameRef.current = requestAnimationFrame(animate);
-    };
-
-    frameRef.current = window.requestAnimationFrame(animate);
-
-    return () => {
-      if (frameRef.current) {
-        cancelAnimationFrame(frameRef.current);
-      }
-    };
-  }, [getPosition, duration]);
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, getPosition]);
 
   return (
     <div className="px-4 h-[340px] w-full">
@@ -126,26 +155,34 @@ export default function MusicPlayer() {
             </div>
           </div>
           <div className="flex flex-row items-center justify-between p-2">
-            <Tooltip content="Shuffle">
-              <IoShuffle />
+            <Tooltip content={shuffle ? "Shuffle: on" : "Shuffle: off"}>
+              <button type="button" aria-label="Shuffle" aria-pressed={shuffle} onClick={() => dispatch(toggleShuffle())} className={shuffle ? "text-orange-500" : ""}>
+                <TbArrowsShuffle />
+              </button>
             </Tooltip>
             <Tooltip content="Previous">
-              <RxTrackPrevious />
+              <button type="button" aria-label="Previous" onClick={handlePrevious} disabled={!currentTrack} className="disabled:opacity-40">
+                <RxTrackPrevious />
+              </button>
             </Tooltip>
 
             {!currentTrack ? (
-              <FaPlayCircle size={28} onClick={() => currentTrack && handleTogglePlay(currentTrack)} />
-            ) : currentTrack.isPlay || playing ? (
-              <FaPauseCircle size={28} onClick={() => handleTogglePlay(currentTrack)} />
+              <FaPlayCircle size={28} className="opacity-40" />
+            ) : wantPlay ? (
+              <FaPauseCircle size={28} className="cursor-pointer" onClick={handleTogglePlay} />
             ) : (
-              <FaPlayCircle size={28} onClick={() => handleTogglePlay(currentTrack)} />
+              <FaPlayCircle size={28} className="cursor-pointer" onClick={handleTogglePlay} />
             )}
 
             <Tooltip content="Next">
-              <RxTrackNext />
+              <button type="button" aria-label="Next" onClick={handleNext} disabled={!canGoForward} className="disabled:opacity-40">
+                <RxTrackNext />
+              </button>
             </Tooltip>
-            <Tooltip content="Repeat">
-              <IoRepeat />
+            <Tooltip content={repeat === "off" ? "Repeat: off" : repeat === "all" ? "Repeat: all" : "Repeat: one"}>
+              <button type="button" aria-label="Repeat" onClick={() => dispatch(cycleRepeat())} className={repeat === "off" ? "" : "text-orange-500"}>
+                {repeat === "one" ? <TbRepeatOnce /> : <TbRepeat />}
+              </button>
             </Tooltip>
           </div>
         </div>
