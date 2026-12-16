@@ -76,24 +76,6 @@ export default function Home() {
     },
   ];
 
-
-  // function play () {
-  //   new Audio("/audio/bernadya.mp3").play();
-  // }
-
-  // useEffect(() => {
-  //   const audio = new Audio("/audio/bernadya.mp3"); // Reference as if it’s at the root
-  //   audio.play().catch((error) => {
-  //     console.error("Failed to play audio:", error);
-  //   });
-
-  //   return () => {
-  //     audio.pause();
-  //     audio.currentTime = 0;
-  //   };
-  // }, []);
-
-
   return (
     <div className="flex flex-col text-black shadow-lg h-full">
       <Topbar />

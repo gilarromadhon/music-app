@@ -1,9 +1,6 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { createTransform, persistReducer, PersistConfig, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from "redux-persist";
 import storage from "redux-persist/lib/storage";
-import counterReducer from "./counterSlice";
-import cartSlice from "./cartSlice";
-import loadingSlice from "./loadingSlice";
 import trackSlice, { initialTrackState, TrackState } from "./trackSlice";
 import likedSlice from "./likedSlice";
 import recommendSlice from "./listSong/recommendSlice";
@@ -21,13 +18,9 @@ const pauseRestoredTrack = createTransform<TrackState, TrackState>(
 );
 
 const rootReducer = combineReducers({
-  counter: counterReducer,
-  cart: cartSlice,
-  loading: loadingSlice,
   track: trackSlice,
   liked: likedSlice,
-  song: recommendSlice
-  // other slices
+  song: recommendSlice,
 });
 
 const persistConfig: PersistConfig<ReturnType<typeof rootReducer>> = {
@@ -54,5 +47,4 @@ export default store;
 
 // Infer the `RootState` and `AppDispatch` types from the store itself
 export type RootState = ReturnType<typeof store.getState>;
-// Inferred type: {posts: PostsState, comments: CommentsState, users: UsersState}
 export type AppDispatch = typeof store.dispatch;
