@@ -15,7 +15,7 @@ export interface PlaylistState {
   list: Playlist[];
 }
 
-const initialState: PlaylistState = {
+export const initialPlaylistState: PlaylistState = {
   list: [
     { id: "mei", name: "Mei Playlist", color: PLAYLIST_COLORS[0], songIds: [] },
     { id: "juni", name: "Juni Playlist", color: PLAYLIST_COLORS[1], songIds: [] },
@@ -27,7 +27,7 @@ const findPlaylist = (state: PlaylistState, id: string) => state.list.find((play
 
 export const playlistSlice = createSlice({
   name: "playlists",
-  initialState,
+  initialState: initialPlaylistState,
   reducers: {
     // Read the new id from the returned action: const action = createPlaylist(); dispatch(action); action.payload.id
     createPlaylist: {

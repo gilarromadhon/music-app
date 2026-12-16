@@ -31,7 +31,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${poppins.variable} font-sans antialiased`}>
+      {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads. */}
+      <body className={`${poppins.variable} font-sans antialiased`} suppressHydrationWarning>
         <Theme>
           <ThemeProvider attribute="class" defaultTheme="dark" disableTransitionOnChange>
             <StoreProvider>

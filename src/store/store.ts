@@ -1,22 +1,22 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { createTransform, persistReducer, PersistConfig, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from "redux-persist";
 import storage from "redux-persist/lib/storage";
-import trackSlice, { initialTrackState, TrackState } from "./trackSlice";
+import trackSlice from "./trackSlice";
 import likedSlice from "./likedSlice";
 import playlistSlice from "./playlistSlice";
+import { sanitizeLiked, sanitizePlaylists, sanitizeTrack } from "./sanitize";
 
-// Browsers block autoplay after a reload, so a restored track always starts paused.
-// Defaults fill in fields that older saved states do not have (queue, shuffle, ...).
-const pauseRestoredTrack = createTransform<TrackState, TrackState>(
+// Saved data is checked before use (see sanitize.ts); a restored track always starts paused,
+// because browsers block autoplay after a reload.
+const sanitizeSaved = createTransform<unknown, unknown, RootReducerState>(
   (inbound) => inbound,
-  (outbound) => ({
-    ...initialTrackState,
-    ...outbound,
-    currentTrack: outbound.currentTrack ? { ...outbound.currentTrack, isPlay: false } : null,
-  }),
-  { whitelist: ["track"] }
+  (outbound, key) => {
+    if (key === "liked") return sanitizeLiked(outbound);
+    if (key === "playlists") return sanitizePlaylists(outbound);
+    if (key === "track") return sanitizeTrack(outbound);
+    return outbound;
+  }
 );
-
 
 const rootReducer = combineReducers({
   track: trackSlice,
@@ -24,11 +24,13 @@ const rootReducer = combineReducers({
   playlists: playlistSlice,
 });
 
-const persistConfig: PersistConfig<ReturnType<typeof rootReducer>> = {
+type RootReducerState = ReturnType<typeof rootReducer>;
+
+const persistConfig: PersistConfig<RootReducerState> = {
   key: "root",
   storage,
   whitelist: ["liked", "track", "playlists"],
-  transforms: [pauseRestoredTrack],
+  transforms: [sanitizeSaved],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
