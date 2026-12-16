@@ -3,7 +3,7 @@ import { createTransform, persistReducer, PersistConfig, persistStore, FLUSH, RE
 import storage from "redux-persist/lib/storage";
 import trackSlice, { initialTrackState, TrackState } from "./trackSlice";
 import likedSlice from "./likedSlice";
-import recommendSlice from "./listSong/recommendSlice";
+import playlistSlice from "./playlistSlice";
 
 // Browsers block autoplay after a reload, so a restored track always starts paused.
 // Defaults fill in fields that older saved states do not have (queue, shuffle, ...).
@@ -17,16 +17,17 @@ const pauseRestoredTrack = createTransform<TrackState, TrackState>(
   { whitelist: ["track"] }
 );
 
+
 const rootReducer = combineReducers({
   track: trackSlice,
   liked: likedSlice,
-  song: recommendSlice,
+  playlists: playlistSlice,
 });
 
 const persistConfig: PersistConfig<ReturnType<typeof rootReducer>> = {
   key: "root",
   storage,
-  whitelist: ["liked", "track"],
+  whitelist: ["liked", "track", "playlists"],
   transforms: [pauseRestoredTrack],
 };
 

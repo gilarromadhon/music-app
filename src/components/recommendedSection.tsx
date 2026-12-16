@@ -1,24 +1,19 @@
 "use client"
 import { Song } from '@/lib/types/song';
 import { RootState } from '@/store/store';
-import { setHardcodedTracks } from "@/store/listSong/recommendSlice";
 import { playFromList, setPlaying } from "@/store/trackSlice";
 import { Flex } from '@radix-ui/themes';
 import Image from 'next/image';
-import React, { useEffect, useRef } from 'react'
+import React, { useRef } from 'react'
 import { FaPauseCircle } from 'react-icons/fa';
 import { FaCirclePlay } from 'react-icons/fa6';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import { useDispatch, useSelector } from 'react-redux';
+import { recommendedSongs as recommendList } from '@/lib/data/catalog';
 
 export default function RecommendedSection() {
   const dispatch = useDispatch();
-  const recommendList = useSelector((state: RootState) => state.song.songs);
   const currentTrack = useSelector((state: RootState) => state.track.currentTrack);
-
-  useEffect(() => {
-    dispatch(setHardcodedTracks());
-  }, [dispatch]);
 
   const isPlaying = (track: Song) => currentTrack?.id === track.id && !!currentTrack.isPlay;
 

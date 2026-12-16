@@ -5,13 +5,19 @@ import { GoGear, GoHomeFill } from 'react-icons/go';
 import { RiCompassDiscoverLine } from 'react-icons/ri';
 import { LuLibrary } from 'react-icons/lu';
 import { IoMdHeartEmpty } from 'react-icons/io';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { TiPlus } from 'react-icons/ti';
 import { BiLogoSoundcloud } from 'react-icons/bi';
 import { Em } from '@radix-ui/themes';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '@/store/store';
+import { createPlaylist } from '@/store/playlistSlice';
 
 export default function Navbar() {
   const location = usePathname();
+  const router = useRouter();
+  const dispatch = useDispatch();
+  const playlists = useSelector((state: RootState) => state.playlists.list);
 
   const navList = [
     {
@@ -41,28 +47,11 @@ export default function Navbar() {
     },
   ];
 
-  const playList = [
-    {
-      album: <div className="w-5 h-5 bg-gradient-to-tr from-slate-900 to-purple-500 rounded-md"></div>,
-      label: "Mei Playlist",
-      link: "/mei-playlist",
-    },
-    {
-      album: <div className="w-5 h-5 bg-gradient-to-tr from-blue-600 to-lime-500 rounded-md"></div>,
-      label: "Juni Playlist",
-      link: "/juni-playlist",
-    },
-    {
-      album: <div className="w-5 h-5 bg-gradient-to-tr from-red-600 to-pink-100 rounded-md"></div>,
-      label: "July Playlist",
-      link: "/july-playlist",
-    },
-    {
-      album: "",
-      label: <div className='text-orange-500 flex gap-2'>Create new playlist <TiPlus size={16} /></div>,
-      link: "/add-playlist",
-    },
-  ]; 
+  const handleCreatePlaylist = () => {
+    const action = createPlaylist();
+    dispatch(action);
+    router.push(`/playlist/${action.payload.id}`);
+  };
 
   return (
     <div className="w-60 py-4 bg-zinc-100 dark:bg-zinc-950 flex flex-col items-start border-r-2 border-zinc-200 dark:border-zinc-800">
@@ -88,14 +77,22 @@ export default function Navbar() {
       </div>
       <h5 className="text-zinc-400 ml-4 my-2 font-semibold text-sm">Playlists</h5>
       <nav className="flex flex-col w-full">
-        {playList.map((item, index) => (
-          <div key={index} className="flex items-center gap-2 hover:bg-zinc-200 dark:hover:bg-zinc-900 p-2 px-4 hover:font-semibold">
-            {item.album}
-            <Link href={item.link} className="text-xs text-black dark:text-white">
-              <span>{item.label}</span>
+        {playlists.map((playlist) => {
+          const link = `/playlist/${playlist.id}`;
+          return (
+            <Link
+              key={playlist.id}
+              href={link}
+              className={`flex items-center gap-2 p-2 px-4 ${link === location ? "bg-zinc-200 dark:bg-zinc-900 font-semibold" : "hover:bg-zinc-200 dark:hover:bg-zinc-900 hover:font-semibold"}`}
+            >
+              <div className={`w-5 h-5 shrink-0 bg-gradient-to-tr ${playlist.color} rounded-md`}></div>
+              <span className="text-xs text-black dark:text-white truncate">{playlist.name}</span>
             </Link>
-          </div>
-        ))}
+          );
+        })}
+        <button type="button" onClick={handleCreatePlaylist} className="flex items-center gap-2 p-2 px-4 text-xs text-orange-500 hover:bg-zinc-200 dark:hover:bg-zinc-900 hover:font-semibold">
+          Create new playlist <TiPlus size={16} />
+        </button>
       </nav>
     </div>
   );
