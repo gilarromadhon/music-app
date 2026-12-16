@@ -3,12 +3,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { IoMdHeart, IoMdHeartEmpty } from "react-icons/io";
-import { IoCloseCircle, IoRepeat, IoShuffle } from "react-icons/io5";
+import { IoCloseCircle } from "react-icons/io5";
+import { TbArrowsShuffle, TbRepeat, TbRepeatOnce } from "react-icons/tb";
 import { RxTrackNext, RxTrackPrevious } from "react-icons/rx";
 import { FaPauseCircle, FaPlayCircle } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store/store";
-import { removeTrack, setPlaying, togglePlayPause } from "../store/trackSlice";
+import { cycleRepeat, nextTrack, previousTrack, removeTrack, toggleShuffle, togglePlayPause, trackEnded } from "../store/trackSlice";
 import { likedSong, unlikedSong } from "../store/likedSlice";
 import { useGlobalAudioPlayer } from "react-use-audio-player";
 import { formatDuration } from "../lib/utils/misc";
@@ -19,12 +20,12 @@ const FALLBACK_AUDIO = "/audio/bernadya.mp3";
 
 export default function MusicPlayer() {
   const dispatch = useDispatch();
-  const currentTrack = useSelector((state: RootState) => state.track.currentTrack);
+  const { currentTrack, playId, position: queuePosition, order, shuffle, repeat } = useSelector((state: RootState) => state.track);
 
   const likedTrack = useSelector((state: RootState) => state.liked.list);
 
   // Redux (currentTrack.isPlay) is the single source of truth; the audio element only follows it.
-  const { play, pause, stop, duration, seek, playing, isReady, getPosition, load } = useGlobalAudioPlayer();
+  const { play, pause, stop, loop, duration, seek, playing, isReady, getPosition, load } = useGlobalAudioPlayer();
   const [position, setPosition] = useState<number>(0);
   // Last play/pause state sent to the audio, so play() is never called twice (it would overlap the sound).
   const appliedRef = useRef<boolean | null>(null);
@@ -49,7 +50,25 @@ export default function MusicPlayer() {
     dispatch(removeTrack());
   };
 
-  // Load a new source only when the selected song changes, not on play/pause.
+  const canGoBack = queuePosition > 0 || repeat === "all";
+  const canGoForward = order.length > 0;
+
+  // Like most players: after 3 seconds, or on the first track, Previous restarts the current track.
+  const handlePrevious = () => {
+    if (!currentTrack) return;
+    if (getPosition() > 3 || !canGoBack) {
+      seek(0);
+      setPosition(0);
+    } else {
+      dispatch(previousTrack());
+    }
+  };
+
+  const handleNext = () => {
+    dispatch(nextTrack());
+  };
+
+  // Load the audio whenever a track starts from the beginning (playId changes), not on play/pause.
   useEffect(() => {
     appliedRef.current = null;
     setPosition(0);
@@ -60,10 +79,15 @@ export default function MusicPlayer() {
     load(src, {
       format: "mp3",
       onend: () => {
-        dispatch(setPlaying(false));
+        dispatch(trackEnded());
       },
     });
-  }, [trackId, src, load, stop, dispatch]);
+  }, [playId, trackId, src, load, stop, dispatch]);
+
+  // Repeat one loops the audio itself, so the track never ends.
+  useEffect(() => {
+    loop(repeat === "one");
+  }, [repeat, playId, loop]);
 
   // Sync the audio with the Redux play state. pause() keeps the position, unlike stop().
   useEffect(() => {
@@ -131,11 +155,15 @@ export default function MusicPlayer() {
             </div>
           </div>
           <div className="flex flex-row items-center justify-between p-2">
-            <Tooltip content="Shuffle">
-              <IoShuffle />
+            <Tooltip content={shuffle ? "Shuffle: on" : "Shuffle: off"}>
+              <button type="button" aria-label="Shuffle" aria-pressed={shuffle} onClick={() => dispatch(toggleShuffle())} className={shuffle ? "text-orange-500" : ""}>
+                <TbArrowsShuffle />
+              </button>
             </Tooltip>
             <Tooltip content="Previous">
-              <RxTrackPrevious />
+              <button type="button" aria-label="Previous" onClick={handlePrevious} disabled={!currentTrack} className="disabled:opacity-40">
+                <RxTrackPrevious />
+              </button>
             </Tooltip>
 
             {!currentTrack ? (
@@ -147,10 +175,14 @@ export default function MusicPlayer() {
             )}
 
             <Tooltip content="Next">
-              <RxTrackNext />
+              <button type="button" aria-label="Next" onClick={handleNext} disabled={!canGoForward} className="disabled:opacity-40">
+                <RxTrackNext />
+              </button>
             </Tooltip>
-            <Tooltip content="Repeat">
-              <IoRepeat />
+            <Tooltip content={repeat === "off" ? "Repeat: off" : repeat === "all" ? "Repeat: all" : "Repeat: one"}>
+              <button type="button" aria-label="Repeat" onClick={() => dispatch(cycleRepeat())} className={repeat === "off" ? "" : "text-orange-500"}>
+                {repeat === "one" ? <TbRepeatOnce /> : <TbRepeat />}
+              </button>
             </Tooltip>
           </div>
         </div>

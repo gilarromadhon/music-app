@@ -2,7 +2,7 @@
 import { Song } from '@/lib/types/song';
 import { RootState } from '@/store/store';
 import { setHardcodedTracks } from "@/store/listSong/recommendSlice";
-import { setPlaying, setTrack } from "@/store/trackSlice";
+import { playFromList, setPlaying } from "@/store/trackSlice";
 import { Flex } from '@radix-ui/themes';
 import Image from 'next/image';
 import React, { useEffect, useRef } from 'react'
@@ -22,12 +22,8 @@ export default function RecommendedSection() {
 
   const isPlaying = (track: Song) => currentTrack?.id === track.id && !!currentTrack.isPlay;
 
-  const handlePlay = (track: Song) => {
-    if (currentTrack?.id === track.id) {
-      dispatch(setPlaying(true));
-    } else {
-      dispatch(setTrack(track));
-    }
+  const handlePlay = (index: number) => {
+    dispatch(playFromList({ list: recommendList, index }));
   };
 
   const handlePause = () => {
@@ -59,7 +55,7 @@ export default function RecommendedSection() {
       </Flex>
 
       <div className="scroll-container flex overflow-x-auto gap-4 px-4 pb-4" ref={scrollContainerRef} style={{ scrollBehavior: "smooth" }}>
-        {recommendList.map((item) => (
+        {recommendList.map((item, index) => (
           <div key={item.id} className="bg-white dark:bg-zinc-950 shadow-lg flex flex-col p-1 rounded-2xl min-w-44 max-w-44 h-56 select-none">
             <div className="relative rounded-xl aspect-square w-full overflow-hidden bg-cover bg-no-repeat">
               <Image src={item.image} alt="album" className="transition duration-300 ease-in-out hover:scale-110" />
@@ -69,7 +65,7 @@ export default function RecommendedSection() {
                 <h1 className="font-bold text-sm truncate text-black dark:text-white running-text">{item.title}</h1>
                 <h4 className="font-medium text-zinc-400 text-xs text-ellipsis">{item.artist}</h4>
               </div>
-              <div className="w-2/12 text-black dark:text-white">{isPlaying(item) ? <FaPauseCircle size={24} className="cursor-pointer" onClick={handlePause} /> : <FaCirclePlay size={24} className="cursor-pointer" onClick={() => handlePlay(item)} />}</div>
+              <div className="w-2/12 text-black dark:text-white">{isPlaying(item) ? <FaPauseCircle size={24} className="cursor-pointer" onClick={handlePause} /> : <FaCirclePlay size={24} className="cursor-pointer" onClick={() => handlePlay(index)} />}</div>
             </div>
           </div>
         ))}

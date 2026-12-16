@@ -4,14 +4,16 @@ import storage from "redux-persist/lib/storage";
 import counterReducer from "./counterSlice";
 import cartSlice from "./cartSlice";
 import loadingSlice from "./loadingSlice";
-import trackSlice, { TrackState } from "./trackSlice";
+import trackSlice, { initialTrackState, TrackState } from "./trackSlice";
 import likedSlice from "./likedSlice";
 import recommendSlice from "./listSong/recommendSlice";
 
 // Browsers block autoplay after a reload, so a restored track always starts paused.
+// Defaults fill in fields that older saved states do not have (queue, shuffle, ...).
 const pauseRestoredTrack = createTransform<TrackState, TrackState>(
   (inbound) => inbound,
   (outbound) => ({
+    ...initialTrackState,
     ...outbound,
     currentTrack: outbound.currentTrack ? { ...outbound.currentTrack, isPlay: false } : null,
   }),
